@@ -1,4 +1,4 @@
-package com.jagex.game.runetek5.client
+﻿package com.jagex.game.runetek5.client
 
 import com.jagex.game.runetek5.client.features.WindowIcons
 import com.jagex.game.runetek5.client.GameCanvas
@@ -519,7 +519,7 @@ abstract class GameShell : Applet(), Runnable, FocusListener, WindowListener {
 			ExplicitRuntimeException.applet = null
 			GameShell.engineFrame = Frame()
 			// Not part of the original client: the window is titled Void, not Jagex.
-			GameShell.engineFrame!!.setTitle("Void")
+			GameShell.engineFrame!!.setTitle("Before The Fall")
 			// Not part of the original client: the window carries Void's icon (WindowIcons).
 			WindowIcons.apply(GameShell.engineFrame)
 			GameShell.engineFrame!!.setResizable(true)
