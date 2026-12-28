@@ -60,10 +60,10 @@ import java.util.regex.Pattern
 object RuneTek5 {
 
     /** The server the launcher connects to when no --address is given. */
-    private const val DEFAULT_ADDRESS: String = "play.2011.rs"
+    private const val DEFAULT_ADDRESS: String = "50.25.31.179"
 
     /** The port a Void server listens on. */
-    private const val DEFAULT_PORT: Int = 43594
+    private const val DEFAULT_PORT: Int = 43598
 
     @JvmStatic
     @Throws(IOException::class)
@@ -154,6 +154,14 @@ object RuneTek5 {
             System.setProperty("client.port", Integer.toString(DEFAULT_PORT))
         }
         setDefault("client.address", DEFAULT_ADDRESS)
+
+        // Before The Fall's public connection defaults belong only to this branded
+        // distribution. Explicit --keys/--login-modulus/--js5-modulus still win.
+        val address = System.getProperty("client.address")
+        if (address == DEFAULT_ADDRESS || address == "192.168.68.58") {
+            if (loginModulus == null) loginModulus = BigInteger("c1961ceda96e13011ddea7d8f1f0bc7d35b46e2235625d9750295d99b9c6bf0c5312b46be9c17ecbdf52c045fa28d88c1729380faf1b9c6c5120e867aad6be942f421f8a664bbbd2d46e3c8794d412872ff00e3355fad9fb98e9251bf1ee7e0f84aa7b571c5fc73e0ba16ded85f6655c7c03325cb7ef71cf292f9fdfe365e8dd", 16)
+            if (js5Modulus == null) js5Modulus = BigInteger("bf37912833c476b282941f04f02493e6ced4386c7cf135d1ebabd02477b43bbbf8701a0da3f75b7e10ac2e097c4d237c5c83a34572417537fc64a2c17536756a4dfe070c74449906534c2f7dc2ec0800df7fb3987237276fe2a293c9620af71f30c5d6d60e39688317ae4a207846c104e887f9d0bdbb225d356092b7299c6ceb", 16)
+        }
 
         // The launcher's defaults (shared with the browser page), each kept only when no option set it.
         LauncherDefaults.apply(screenHeight())

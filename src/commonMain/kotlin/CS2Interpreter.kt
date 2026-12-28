@@ -115,6 +115,7 @@ import com.jagex.game.runetek5.client.window.WindowMode
 import com.jagex.game.runetek5.config.flo.FloType
 import com.jagex.game.runetek5.config.rsinterface.itemcontainer.ItemContainer
 import com.jagex.game.runetek5.interaction.chat.ChatBox
+import com.jagex.game.runetek5.interaction.chat.ChatScrollAnchor
 import com.jagex.game.runetek5.network.packet.ClientProt
 import com.jagex.game.runetek5.sound.SoundResourceManager
 import com.jagex.game.runetek5.sound.player.song.SongPlayer
@@ -5319,7 +5320,34 @@ object CS2Interpreter {
 						hasIntOperand = false
 					}
 					if (currentOpcode >= 100 && currentOpcode < 5000) {
+						// Script 84 rebuilds the stock chat history; its saved scroll variables can
+						// lag behind the live widget after a layout rebuild or a scrollbar drag.
+						if (currentOpcode == ClientScriptOpCode.CC_IF_SETSCROLLSIZE + 1000 &&
+							clientScript?.key == ChatScrollAnchor.REBUILD_SCRIPT && CS2State.intStackPtr >= 3
+						) {
+							val widgetId = ScriptRunner.intStack[CS2State.intStackPtr - 1]
+							if (widgetId == ChatScrollAnchor.CHAT_HISTORY) {
+								val widget = Interface.getComponent(widgetId)
+								val varcs = VarcTypeList.VARC_INT
+								if (widget != null && varcs != null) {
+									ChatScrollAnchor.rebase(widget.scrollY, widget.scrollHeight, widget.height, varcs)
+								}
+							}
+						}
+						// The four native scrollbar input scripts (arrows, drag, wheel)
+						// call script 37; the automatic history redraw uses a different caller.
+						val manualChatScroll = currentOpcode == ClientScriptOpCode.CC_IF_SETSCROLLPOS + 1000 &&
+							CS2State.intStackPtr >= 3 && ChatScrollAnchor.isManualScroll(
+								clientScript?.key,
+								CS2State.frames.getOrNull(CS2State.framePtr - 1)?.script?.key,
+								ScriptRunner.intStack[CS2State.intStackPtr - 1]
+							)
 						executeOpBelow5000(currentOpcode, hasIntOperand)
+						if (manualChatScroll) {
+							Interface.getComponent(ChatScrollAnchor.CHAT_HISTORY)?.let {
+								ChatScrollAnchor.userScrolled(it.scrollY, it.scrollHeight, it.height)
+							}
+						}
 					} else if (currentOpcode >= 5000 && currentOpcode < 10000) {
 						executeOpFrom5000(currentOpcode, hasIntOperand)
 					} else {

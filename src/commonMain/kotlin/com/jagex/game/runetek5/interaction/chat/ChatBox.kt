@@ -70,6 +70,7 @@ object ChatBox {
 	@OriginalMember(owner = "client!wr", name = "b", descriptor = "(I)V")
 	@JvmStatic
 	fun clearChatLines() {
+		ChatScrollAnchor.reset()
 		@Pc(11) var i: Int = 0
 		while (i < 100) {
 			ChatBox.CHAT_LINES[i] = null
