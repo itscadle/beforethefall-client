@@ -177,18 +177,22 @@ object SoundManager {
 	@OriginalMember(owner = "client!cb", name = "b", descriptor = "(I)V")
 	@JvmStatic
 	fun resetSounds() {
-		@Pc(7) var i: Int = 0
-		while (i < AreaSoundPlayer.AREA_SOUND_CACHE_SIZE) {
-			@Pc(13) val sound: Sound? = AreaSoundPlayer.AREA_SOUND_CACHE[i]
-			if (sound!!.type.toInt() == SoundType.VORBIS_VOICE_OVER) {
-				if (sound.aClass2_Sub8_Sub5_1 == null) {
-					sound.delay = Int.MIN_VALUE
-				} else {
-					AmbientSound.gameSounds!!.remove(sound.aClass2_Sub8_Sub5_1)
-				}
+		// RESET_SOUNDS stops speech, not ordinary sounds or music. Remove pending
+		// voices immediately: decrementing Int.MIN_VALUE in AudioRenderer wraps
+		// to a huge positive delay and leaves a discarded voice occupying a slot.
+		val size = AreaSoundPlayer.AREA_SOUND_CACHE_SIZE
+		val cache = AreaSoundPlayer.AREA_SOUND_CACHE
+		var kept = 0
+		for (i in 0 until size) {
+			val sound = cache[i] ?: continue
+			if (sound.type.toInt() == SoundType.VORBIS_VOICE_OVER) {
+				sound.aClass2_Sub8_Sub5_1?.let { AmbientSound.gameSounds?.remove(it) }
+			} else {
+				cache[kept++] = sound
 			}
-			i++
 		}
+		for (i in kept until size) cache[i] = null
+		AreaSoundPlayer.AREA_SOUND_CACHE_SIZE = kept
 	}
 	@OriginalMember(owner = "client!as", name = "a", descriptor = "(I)V")
 	@JvmStatic
