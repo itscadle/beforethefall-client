@@ -4,6 +4,7 @@ import com.jagex.game.runetek5.core.constants.MiniMenuAction
 import com.jagex.game.runetek5.ByteArrayPool
 import com.jagex.game.runetek5.LocType
 import com.jagex.game.runetek5.client.login.LoginManager
+import com.jagex.game.runetek5.client.menu.HouseCageMenu
 import com.jagex.game.runetek5.client.menu.MiniMenu
 import com.jagex.game.runetek5.entity.NPCEntity
 import com.jagex.game.runetek5.entity.NPCEntityNode
@@ -352,7 +353,7 @@ object ViewportMiniMenuPicking {
 								if (strings2 != null) {
 									var locOpIndex: Int = 4
 									while (locOpIndex >= 0) {
-										if (strings2[locOpIndex] != null) {
+										if (strings2[locOpIndex] != null && HouseCageMenu.visible(locType.id, locOpIndex) { PlayerVarDomain.playerVarProvider?.getVarBitValue(HouseCageMenu.BUILD_MODE_VARBIT) == 1 }) {
 											@Pc(1650) var clickType: Short = 0
 											if (locOpIndex == 0) {
 												clickType = MiniMenuAction.OPLOC1.toShort()
