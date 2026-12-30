@@ -49,4 +49,3 @@ internal fun setEffectsAndSpeechVolume(effects: VolumeOption, speech: VolumeOpti
 	effects.setSafeValue(level)
 	speech.setSafeValue(level)
 }
-
