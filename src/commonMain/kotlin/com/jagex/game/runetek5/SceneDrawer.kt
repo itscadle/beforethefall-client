@@ -11,6 +11,7 @@ import com.jagex.game.runetek5.graphics.map.worldmap.WorldMapDisplay
 import com.jagex.game.runetek5.client.input.camera.Camera
 import com.jagex.game.runetek5.scene.Scene
 import com.jagex.game.runetek5.entity.Entity
+import com.jagex.game.runetek5.entity.gameobject.GameObject
 import com.jagex.game.runetek5.entity.GroundRenderTask
 import com.jagex.game.runetek5.graphics.model.particle.ParticleSystemManager
 import com.jagex.game.runetek5.scene.culling.Culling
@@ -22,6 +23,14 @@ import kotlin.jvm.JvmStatic
 import withLock
 
 object SceneDrawer {
+
+	/** Leave the original animated four-tile pit model unobscured by the solid room terrain. */
+	private fun isOpenThronePit(underwater: Boolean, level: Int, tileX: Int, tileZ: Int): Boolean {
+		if (underwater) return false
+		return PitfallTerrain.isThronePit(tileX, tileZ, Scene.sceneWidth, Camera.sceneLength) { x, z ->
+			(Scene.getGroundDecoration(level, x, z) as? GameObject)?.getId()
+		}
+	}
 
 	@OriginalMember(owner = "client!gj", name = "a", descriptor = "(IIII[[[B[I[I[I[I[IIBIIZZIIZ)V")
 	@JvmStatic
@@ -360,7 +369,8 @@ object SceneDrawer {
 							tileX = gridX + SceneDrawer.visibleToXnegative - SceneDrawer.visibleToInvertedXnegative
 							z = SceneDrawer.visibleToInvertedYnegative
 							while (z < length) {
-								if (Scene.tileInFrustum!![gridX]!![z] && !Culling.isTileHidden(level, tileX, z + SceneDrawer.visibleToYnegative - SceneDrawer.visibleToInvertedYnegative)) {
+								val tileZ = z + SceneDrawer.visibleToYnegative - SceneDrawer.visibleToInvertedYnegative
+								if (Scene.tileInFrustum!![gridX]!![z] && !Culling.isTileHidden(level, tileX, tileZ) && !isOpenThronePit(underwater, level, tileX, tileZ)) {
 									visibility!![gridX]!![z] = true
 								} else {
 									visibility!![gridX]!![z] = false
@@ -411,7 +421,7 @@ object SceneDrawer {
 									@Pc(311) var i: Int = level
 									while (i >= 0) {
 										if (Scene.aClass100ArrayArrayArray3!![i]!![tileX]!![tileZ] != null && Scene.aClass100ArrayArrayArray3!![i]!![tileX]!![tileZ]!!.plane.toInt() == level) {
-											if ((i < lowestRenderedPlane || settingBits[i]!![tileX]!![tileZ] != roofPreference) && !Culling.isTileHidden(level, tileX, tileZ)) {
+											if ((i < lowestRenderedPlane || settingBits[i]!![tileX]!![tileZ] != roofPreference) && !Culling.isTileHidden(level, tileX, tileZ) && !isOpenThronePit(underwater, i, tileX, tileZ)) {
 												visibility[gridX]!![z] = true
 												break
 											}
