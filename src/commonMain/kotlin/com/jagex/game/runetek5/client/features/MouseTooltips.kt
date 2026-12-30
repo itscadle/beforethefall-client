@@ -117,11 +117,16 @@ object MouseTooltips : Plugin {
 	/** The menu as built this frame: its top entry noted. */
 	private fun menuBuilt(client: ClientApi) {
 		val top: MenuEntry? = if (client.menuEntryCount() > 0) client.menuEntry(0) else null
-		option = top?.option()
-		target = top?.target()
-		clickType = top?.clickType() ?: 0
-		param1 = top?.param1() ?: 0
-		builtCycle = client.clientCycle()
+		recordDefault(top, client.clientCycle())
+	}
+
+	/** A default-only override can leave the right-click menu's first entry unchanged. */
+	internal fun recordDefault(entry: MenuEntry?, cycle: Int) {
+		option = entry?.option()
+		target = entry?.target()
+		clickType = entry?.clickType() ?: 0
+		param1 = entry?.param1() ?: 0
+		builtCycle = cycle
 	}
 
 	private fun render(client: ClientApi) {
@@ -130,10 +135,12 @@ object MouseTooltips : Plugin {
 		if (!enabled || client.gameState() !== GameState.LOGGED_IN || builtCycle < client.clientCycle() - 1) {
 			return
 		}
-		val text: String = tooltip(option, target, clickType, param1) ?: return
+		val text: String = currentTooltip() ?: return
 		client.addTooltip(text)
 		shown = text
 	}
+
+	internal fun currentTooltip(): String? = tooltip(option, target, clickType, param1)
 
 	/** RuneLite's render: the entry's tooltip, or null for one it leaves out. */
 	@JvmStatic
