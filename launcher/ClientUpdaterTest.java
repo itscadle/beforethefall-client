@@ -26,6 +26,13 @@ public final class ClientUpdaterTest {
         try (OutputStream o = Files.newOutputStream(dir.resolve("launcher.properties"))) { p.store(o, null); }
     }
     public static void main(String[] args) throws Exception {
+        var latest = java.net.URI.create("https://github.com/owner/client/releases/latest/download/version.txt");
+        var refreshed = ClientUpdater.refreshLatest(latest);
+        require(refreshed.getPath().equals(latest.getPath()) && refreshed.getQuery().startsWith("client-update="), "latest GitHub URL gets a cache-busting query");
+        var signed = java.net.URI.create("https://release-assets.githubusercontent.com/path?sig=example");
+        require(ClientUpdater.refreshLatest(signed).equals(signed), "signed asset URL never changes");
+        var other = java.net.URI.create("https://example.org/version.txt");
+        require(ClientUpdater.refreshLatest(other).equals(other), "ordinary static host URL remains unchanged");
         Path fixture = Files.createTempDirectory("native-client-updater-test-");
         Path host = Files.createDirectory(fixture.resolve("host"));
         Path player = Files.createDirectory(fixture.resolve("player"));
@@ -46,6 +53,10 @@ public final class ClientUpdaterTest {
             String lastHash = ClientUpdater.digest(downloaded);
             require(lastHash.equals(ClientUpdater.digest(remote)), "new release downloads on next launch");
             require("2".equals(ClientUpdater.readLocal(record).getProperty("version")), "installed version updates only after verification");
+            jar(remote, 1);
+            ClientUpdater.writeManifest("1", remote, "client.jar", published);
+            ClientUpdater.update(player);
+            require(lastHash.equals(ClientUpdater.digest(downloaded)), "stale older manifest must never downgrade the installed client");
             jar(remote, 3);
             ClientUpdater.writeManifest("3", remote, "client.jar", published);
             jar(remote, 4);

@@ -54,6 +54,11 @@ public final class ClientUpdater {
             URI manifest = URI.create(address);
             requireSource(manifest, true);
             Release release = readRelease(manifest);
+            // A stale CDN response must never replace a verified newer numeric release.
+            if (olderNumeric(release.version(), existing.getProperty("version", "")) && valid(client, known)) {
+                System.out.println("Ignoring older release " + release.version() + "; keeping the latest verified installed client.");
+                return;
+            }
             if (!valid(client, release.hash())) {
                 System.out.println("Downloading client " + release.version() + "...");
                 Path temp = Files.createTempFile(root, ".client-", ".tmp");
@@ -74,6 +79,11 @@ public final class ClientUpdater {
             if (!valid(client, known)) throw new IOException("No verified client available: " + e.getMessage(), e);
             System.out.println("Update unavailable (" + e.getMessage() + "); using the last verified client.");
         }
+    }
+
+    static boolean olderNumeric(String offered, String installed) {
+        if (!offered.matches("[0-9]+") || !installed.matches("[0-9]+")) return false;
+        return new java.math.BigInteger(offered).compareTo(new java.math.BigInteger(installed)) < 0;
     }
 
     static Properties readLocal(Path path) throws IOException {
@@ -107,15 +117,27 @@ public final class ClientUpdater {
         throw new IOException("Update URLs must use HTTPS (local file URLs allowed for testing)");
     }
 
+    /** Avoid cached GitHub latest-release redirects, without modifying signed asset URLs. */
+    static URI refreshLatest(URI source) {
+        if ("https".equalsIgnoreCase(source.getScheme()) && "github.com".equalsIgnoreCase(source.getHost()) &&
+            source.getPath().contains("/releases/latest/download/") && source.getRawQuery() == null) {
+            return URI.create(source.toString() + "?client-update=" + System.currentTimeMillis());
+        }
+        return source;
+    }
+
     static InputStream open(URI source, boolean allowLocal) throws IOException {
         requireSource(source, allowLocal);
         if ("file".equalsIgnoreCase(source.getScheme())) return Files.newInputStream(Path.of(source));
-        URI uri = source;
+        URI uri = refreshLatest(source);
         for (int i = 0; i < 5; i++) {
             HttpURLConnection c = (HttpURLConnection) uri.toURL().openConnection();
             c.setConnectTimeout(5000);
             c.setReadTimeout(10000);
             c.setInstanceFollowRedirects(false);
+            c.setUseCaches(false);
+            c.setRequestProperty("Cache-Control", "no-cache, no-store, max-age=0");
+            c.setRequestProperty("Pragma", "no-cache");
             c.setRequestProperty("User-Agent", "634-client-updater/1");
             int code = c.getResponseCode();
             if (code >= 300 && code < 400) {

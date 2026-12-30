@@ -17,6 +17,7 @@ public final class ClientPublisher {
 
     interface Remote {
         Latest latest() throws Exception;
+        default String assetUrl(int version, String fileName) { return fileName; }
         Draft prepare(int version, String hash) throws Exception;
         void upload(Draft draft, String name, Path file) throws Exception;
         String publish(Draft draft) throws Exception;
@@ -54,10 +55,10 @@ public final class ClientPublisher {
         if (hash.equalsIgnoreCase(current.hash())) {
             Properties local = ClientUpdater.readLocal(folder.resolve("version.txt"));
             if (!Integer.toString(current.version()).equals(local.getProperty("version")) ||
-                !hash.equalsIgnoreCase(local.getProperty("sha256", "")) || !jarName.equals(local.getProperty("jar"))) {
+                !hash.equalsIgnoreCase(local.getProperty("sha256", "")) || local.getProperty("jar", "").isBlank()) {
                 Path temp = Files.createTempFile(folder, ".release-", ".txt");
                 try {
-                    writeManifest(temp, current.version(), jarName, hash);
+                    writeManifest(temp, current.version(), remote.assetUrl(current.version(), jarName), hash);
                     Files.move(temp, folder.resolve("version.txt"), ATOMIC_MOVE, REPLACE_EXISTING);
                 } finally { Files.deleteIfExists(temp); }
             }
@@ -68,7 +69,7 @@ public final class ClientPublisher {
         Path manifest = Files.createTempFile(folder, ".release-", ".txt");
         try {
             System.out.println("Preparing client v" + version + "...");
-            writeManifest(manifest, version, jarName, hash);
+            writeManifest(manifest, version, remote.assetUrl(version, jarName), hash);
             Draft draft = remote.prepare(version, hash);
             // Upload the binary first; the manifest and entire release become visible together.
             remote.upload(draft, jarName, jar);
@@ -101,6 +102,10 @@ public final class ClientPublisher {
             this.repo = repo;
             this.git = git;
             this.api = "https://api.github.com/repos/" + repo;
+        }
+
+        @Override public String assetUrl(int version, String fileName) {
+            return "https://github.com/" + repo + "/releases/download/client-v" + version + "/" + fileName;
         }
 
         @Override public Latest latest() throws Exception {

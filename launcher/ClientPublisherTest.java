@@ -76,6 +76,7 @@ public final class ClientPublisherTest {
             require(api.hash.equals(ClientUpdater.digest(file)), "manifest and actual JAR hash match");
             ClientPublisher.run(dir, "client.jar", api);
             require(api.publishes == 1, "rerunning does not publish duplicates");
+            require(new ClientPublisher.GitHub("owner/client", "git").assetUrl(2, "client.jar").equals("https://github.com/owner/client/releases/download/client-v2/client.jar"), "manifest pins the JAR to its exact release tag");
             Object parsed = new ClientPublisher.Json("{\"id\":504409252,\"assets\":[{\"name\":\"version.txt\",\"size\":155}],\"draft\":true}").parse();
             require(ClientPublisher.number(ClientPublisher.object(parsed).get("id")) == 504409252L, "native GitHub JSON decodes release IDs");
         } finally {
