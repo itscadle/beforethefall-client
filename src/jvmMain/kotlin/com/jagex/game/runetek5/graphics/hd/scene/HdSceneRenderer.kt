@@ -308,11 +308,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
 
     private val pendingCount: IntArray = IntArray(CHUNKS)
 
-    private val queue: IntArray = IntArray(CHUNKS)
-
-    private var queueHead: Int = 0
-
-    private var queueTail: Int = 0
+    private val queue = HdChunkBuildQueue(CHUNKS)
 
     private var queueSorted: Boolean = false
 
@@ -375,8 +371,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
             list = list.copyOf(list.size * 2)
             pending[chunk] = list
         }
-        if (pendingCount[chunk] == 0) {
-            queue[queueTail++ % CHUNKS] = chunk
+        if (queue.offer(chunk)) {
             queueSorted = false
         }
         list[pendingCount[chunk]++] = entity
@@ -384,17 +379,21 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
 
     /** Builds queued chunks until [budgetNanos] is spent (at least one). */
     private fun buildStep(budgetNanos: Long) {
-        if (queueHead == queueTail) {
+        if (queue.isEmpty()) {
             return
         }
         val start: Long = System.nanoTime()
         if (!queueSorted) {
             sortQueue()
         }
-        while (queueHead < queueTail) {
-            val chunk: Int = queue[queueHead++ % CHUNKS]
+        while (!queue.isEmpty()) {
+            val chunk: Int = queue.poll()
             val list: Array<Entity?> = pending[chunk] ?: continue
             val count: Int = pendingCount[chunk]
+            // A dirty chunk may have lost all its entities while waiting to build.
+            if (count == 0) {
+                continue
+            }
             pendingCount[chunk] = 0
             buildChunk(chunk, list, count)
             java.util.Arrays.fill(list, 0, count, null)
@@ -409,7 +408,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
         if (spentMs > RenderStats.lastRegionUploadMs) {
             RenderStats.lastRegionUploadMs = spentMs
         }
-        if (queueHead == queueTail) {
+        if (queue.isEmpty()) {
             RenderStats.lastRegionBuildMs = (regionBuildNanos / 1000000L).toInt()
             clearReadBuffers()
         }
@@ -420,21 +419,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
         val player: Entity? = com.jagex.game.runetek5.entity.pathingentity.player.PlayerUpdate.localPlayer
         val centreX: Int = if (player == null) 0 else (player.x shr 9) shr 3
         val centreZ: Int = if (player == null) 0 else (player.z shr 9) shr 3
-        val count: Int = queueTail - queueHead
-        val chunks: IntArray = IntArray(count)
-        for (i in 0 until count) {
-            chunks[i] = queue[(queueHead + i) % CHUNKS]
-        }
-        val keys: LongArray = LongArray(count)
-        for (i in 0 until count) {
-            val dx: Int = chunks[i] / CHUNK_GRID - centreX
-            val dz: Int = chunks[i] % CHUNK_GRID - centreZ
-            keys[i] = ((dx * dx + dz * dz).toLong() shl 32) or chunks[i].toLong()
-        }
-        java.util.Arrays.sort(keys)
-        for (i in 0 until count) {
-            queue[(queueHead + i) % CHUNKS] = (keys[i] and 0xFFFFFFFFL).toInt()
-        }
+        queue.sortByDistance(centreX, centreZ, CHUNK_GRID)
         queueSorted = true
     }
 
@@ -640,7 +625,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
         private set
 
     /** Whether chunks are still waiting to be built (a region loading, or rebuilds pending). */
-    fun building(): Boolean = queueHead != queueTail || dirtyCount > 0
+    fun building(): Boolean = !queue.isEmpty() || dirtyCount > 0
 
     /** Bumped whenever chunks are built or rebuilt: the occlusion bake is out of date. */
     var bakeVersion: Int = 0
@@ -1247,8 +1232,7 @@ class HdSceneRenderer(private val toolkit: HdToolkit) {
             }
             pendingCount[i] = 0
         }
-        queueHead = 0
-        queueTail = 0
+        queue.clear()
         clearReadBuffers()
         built = false
     }
