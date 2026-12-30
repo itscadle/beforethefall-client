@@ -15,6 +15,7 @@ import com.jagex.game.runetek5.client.event.keyboard.SimpleKeyboardMonitorConsta
 import com.jagex.game.runetek5.client.event.mouse.MouseLog
 import com.jagex.game.runetek5.client.features.ClientFeatures
 import com.jagex.game.runetek5.client.features.ClientWindows
+import com.jagex.game.runetek5.client.features.FamiliarLeftClick
 import com.jagex.game.runetek5.graphics.font.FontMetrics
 import com.jagex.game.runetek5.graphics.ifcomponent.InterfaceComponentRenderer
 import com.jagex.game.runetek5.client.input.keyboard.KeyRecorder
@@ -84,6 +85,14 @@ object MiniMenuInputTick {
 				MiniMenu.aClass2_Sub6_Sub3_1 = promoted
 			}
 			MiniMenu.aClass2_Sub6_Sub3_3 = MiniMenu.entryList.sentinel.previous as MiniMenuEntry?
+			// Keep the right-click list exactly as built, even if Shift or a menu swap picked a familiar.
+			if (!MiniMenu.isOpen && FamiliarLeftClick.blocksDefault(MiniMenu.aClass2_Sub6_Sub3_1)) {
+				val sentinel = MiniMenu.entryList.sentinel
+				val entries = generateSequence(sentinel.previous) { it.previous }
+					.takeWhile { it !== sentinel }.filterIsInstance<MiniMenuEntry>()
+				MiniMenu.aClass2_Sub6_Sub3_1 = FamiliarLeftClick.firstAllowed(entries, FamiliarLeftClick::blocksDefault)
+				PluginRuntime.recordDefaultEntry(MiniMenu.aClass2_Sub6_Sub3_1)
+			}
 		} else {
 			MiniMenu.aClass2_Sub6_Sub3_1 = null
 			MiniMenu.aClass2_Sub6_Sub3_3 = null

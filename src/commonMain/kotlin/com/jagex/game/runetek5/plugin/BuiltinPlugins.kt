@@ -23,6 +23,7 @@ import com.jagex.game.runetek5.client.features.Emojis
 import com.jagex.game.runetek5.client.features.EntityHider
 import com.jagex.game.runetek5.client.features.EscapeClose
 import com.jagex.game.runetek5.client.features.Examine
+import com.jagex.game.runetek5.client.features.FamiliarLeftClick
 import com.jagex.game.runetek5.client.features.FairyRings
 import com.jagex.game.runetek5.client.features.Fishing
 import com.jagex.game.runetek5.client.features.FriendNotes
@@ -154,6 +155,7 @@ object BuiltinPlugins {
 			builtIn(InventoryGrid.DESCRIPTOR, InventoryGrid),
 			builtIn(Examine.DESCRIPTOR, Examine),
 			builtIn(EntityHider.DESCRIPTOR, EntityHider),
+			builtIn(FamiliarLeftClick.DESCRIPTOR, FamiliarLeftClick),
 			builtIn(AnimationSmoothing.DESCRIPTOR, AnimationSmoothing),
 			builtIn(Screenshot.DESCRIPTOR, Screenshot),
 			builtIn(GrandExchange.DESCRIPTOR, GrandExchange),
