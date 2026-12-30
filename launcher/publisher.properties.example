@@ -1,0 +1,4 @@
+# Owner only. This repository must be public.
+repository=YOUR-ACCOUNT/YOUR-CLIENT-REPO
+jar=client.jar
+git=git
