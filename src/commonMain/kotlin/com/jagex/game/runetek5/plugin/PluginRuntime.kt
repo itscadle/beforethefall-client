@@ -1651,6 +1651,11 @@ object PluginRuntime {
 			entry = node as? MiniMenuEntry
 			node = node.previous
 		}
+		recordDefaultEntry(entry)
+	}
+
+	/** Record a default-only override without editing the right-click menu. */
+	fun recordDefaultEntry(entry: MiniMenuEntry?) {
 		topCycle = ClientState.clientCycle
 		if (entry == null) {
 			topClickType = -1
