@@ -1,4 +1,6 @@
 import com.jagex.game.runetek5.client.GameShell
+import com.jagex.game.runetek5.client.login.LoginManager
+import com.jagex.game.runetek5.js5.request.RequestManager
 import io.CachePersistence
 import kotlinx.browser.document
 import kotlinx.browser.window
@@ -16,6 +18,7 @@ fun main() {
     keepConsoleLog()
     readClientSwitches()
     readPageConfig()
+    if (!readHostedPublicKeys()) return
     fixRenderDistance()
     // The browser draws at the display's refresh (scheduleTurn), so frames are paced at 60 a second
     // unless the page asks for another rate; the smoke test too.
@@ -180,4 +183,27 @@ private fun fixRenderDistance() {
         console.log("client.renderDistance: " + asked + " is not available in the browser; drawing at 1")
     }
     lang.setProperty("client.renderDistance", "1")
+}
+
+/** Apply the same public moduli the native desktop launcher accepts, before JS5 starts. */
+private fun readHostedPublicKeys(): Boolean {
+    val config: dynamic = window.asDynamic().CONFIG
+    if (config == null || config == undefined) return true
+    return try {
+        val login: dynamic = config.loginModulus
+        val js5: dynamic = config.js5Modulus
+        val loginValue = if (login == null || login == undefined) null else login as? String
+            ?: throw IllegalArgumentException("Invalid hosted public login modulus")
+        val js5Value = if (js5 == null || js5 == undefined) null else js5 as? String
+            ?: throw IllegalArgumentException("Invalid hosted public JS5 modulus")
+        HostedPublicRsaKeys.parse(loginValue, js5Value)?.let { (loginKey, js5Key) ->
+            LoginManager.rsaModulus = loginKey
+            RequestManager.js5Modulus = js5Key
+        }
+        true
+    } catch (ex: IllegalArgumentException) {
+        console.error("Invalid hosted public RSA key configuration")
+        (document.getElementById("client") ?: document.body!!).textContent = "Invalid hosted public RSA key configuration."
+        false
+    }
 }

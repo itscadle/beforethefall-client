@@ -233,7 +233,9 @@ original client".
 
 ### The browser client
 
-The same game runs in a browser through a WebSocket relay. A release includes the browser bundle
+The same game runs in a browser through a WebSocket relay. For a world with custom RSA keys, set both public hexadecimal moduli in the hosted page before loading the bundle: window.CONFIG.loginModulus and window.CONFIG.js5Modulus. Omit both to use the stock server defaults. Never publish private exponents, and do not pass RSA keys through URL switches.
+
+A release includes the browser bundle
 as a zip beside the jar.
 
 <details>
