@@ -549,6 +549,12 @@ class GamePreferences : Node {
 		return this.processorSpecs
 	}
 
+	/** The stock audio options have no separate voice-over slider. */
+	fun setSoundEffectsVolume(value: Int) {
+		setEffectsAndSpeechVolume(soundEffectVolume!!, voiceOverVolume!!, value)
+		ensureValid()
+	}
+
 	@OriginalMember(owner = "client!dh", name = "a", descriptor = "(BLclient!su;I)V")
 	fun setValue(@OriginalArg(1) option: Preference?, @OriginalArg(2) value: Int) {
 		option!!.setSafeValue(value)
