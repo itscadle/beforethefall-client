@@ -5,6 +5,7 @@ import com.jagex.game.runetek5.ByteArrayPool
 import com.jagex.game.runetek5.LocType
 import com.jagex.game.runetek5.client.login.LoginManager
 import com.jagex.game.runetek5.client.menu.HouseCageMenu
+import com.jagex.game.runetek5.client.menu.HouseStairMenu
 import com.jagex.game.runetek5.client.menu.MiniMenu
 import com.jagex.game.runetek5.entity.NPCEntity
 import com.jagex.game.runetek5.entity.NPCEntityNode
@@ -102,9 +103,9 @@ object ViewportMiniMenuPicking {
 		@Pc(311) var local311: Int
 		@Pc(134) var local134: Int
 		@Pc(357) var local357: Int
+		var tileX: Int = -1
+		var tileY: Int = -1
 		if (Scene.aClass65Array2 != null && (!MiniMenu.interfaceSelectionActive || (MiniMenu.useTargetMask and 0x40) != 0)) {
-			var tileX: Int = -1
-			@Pc(136) var tileY: Int = -1
 			@Pc(139) val nearZ: Int = toolkit.i()
 			val farZ: Int = toolkit.XA()
 			@Pc(162) val nearY: Int
@@ -173,7 +174,12 @@ object ViewportMiniMenuPicking {
 			@Pc(492) val linkedList: EntityNodeList? = pickList!!.entities
 			@Pc(497) var pickableEntity: PickableEntity? = linkedList!!.getFirst() as PickableEntity?
 			while (pickableEntity != null) {
-				if ((ViewportMiniMenuPicking.showAdvert || PlayerUpdate.localPlayer!!.level == pickableEntity.entity!!.level) && pickableEntity.hovered(pickMouseY, pickMouseX, toolkit)) {
+				val pickedEntity = pickableEntity.entity!!
+				val sameLevel = PlayerUpdate.localPlayer!!.level == pickedEntity.level
+				val stairOpening = !MiniMenu.interfaceSelectionActive && sameLevel &&
+					pickedEntity is GameObject && pickedEntity is AbstractInteractiveEntity &&
+					HouseStairMenu.floorHit(pickedEntity.getId(), tileX, tileY, pickedEntity.startX.toInt(), pickedEntity.startZ.toInt(), pickedEntity.endX.toInt(), pickedEntity.endZ.toInt())
+				if ((ViewportMiniMenuPicking.showAdvert || sameLevel) && (pickableEntity.hovered(pickMouseY, pickMouseX, toolkit) || stairOpening)) {
 					@Pc(527) val startZ: Int
 					val startX: Int
 					if (pickableEntity.entity is AbstractInteractiveEntity) {
