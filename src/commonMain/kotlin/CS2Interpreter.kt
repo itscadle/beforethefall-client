@@ -1636,7 +1636,7 @@ object CS2Interpreter {
 					return
 				}
 				if (opcode == ClientScriptOpCode.DETAIL_SOUNDVOL) {
-					GamePreferences.uid!!.setValue(GamePreferences.uid!!.soundEffectVolume, ScriptRunner.intStack[--CS2State.intStackPtr])
+					GamePreferences.uid!!.setSoundEffectsVolume(ScriptRunner.intStack[--CS2State.intStackPtr])
 					GamePreferences.savePreferences()
 					GamePreferences.preferencesSavedOnServer = false
 					return

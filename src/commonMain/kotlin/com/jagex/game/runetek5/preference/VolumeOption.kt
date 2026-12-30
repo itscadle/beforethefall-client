@@ -42,3 +42,11 @@ class VolumeOption : Preference {
 		return this.value
 	}
 }
+
+/** Revision 634's existing effects slider is the only visible control for spoken effects. */
+internal fun setEffectsAndSpeechVolume(effects: VolumeOption, speech: VolumeOption, value: Int) {
+	val level = value.coerceIn(0, 127)
+	effects.setSafeValue(level)
+	speech.setSafeValue(level)
+}
+
