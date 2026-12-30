@@ -37,4 +37,3 @@ class SpeechVolumeControlTest {
 		assertEquals(127, speech.getValue())
 	}
 }
-
