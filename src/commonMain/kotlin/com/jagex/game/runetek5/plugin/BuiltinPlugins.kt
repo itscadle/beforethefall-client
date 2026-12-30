@@ -170,7 +170,7 @@ object BuiltinPlugins {
 	/** The registration of a built-in, with its icon from the client's own resources (`/plugins/<id>.png`) when there is one. */
 	private fun builtIn(descriptor: PluginDescriptor, plugin: Plugin): PluginRegistration {
 		val registration: PluginRegistration = PluginRegistration(descriptor, plugin, true, "built in")
-		registration.icon = PluginIcon.decode(lang.readResource("/plugins/" + descriptor.id + ".png"))
+		registration.icon = builtinPluginIcon(descriptor.id)
 		return registration
 	}
 }
