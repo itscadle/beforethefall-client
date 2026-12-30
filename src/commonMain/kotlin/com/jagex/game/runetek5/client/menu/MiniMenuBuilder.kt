@@ -85,7 +85,7 @@ object MiniMenuBuilder {
 				return
 			}
 		}
-		if (!npcType.visible) {
+		if (!npcType.visible || !HouseTentacleMenu.visible(npcType.id)) {
 			return
 		}
 		@Pc(32) var string: String? = npcType.name
