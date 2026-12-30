@@ -2,6 +2,9 @@ package com.jagex.game.runetek5.plugin
 
 import com.jagex.game.runetek5.client.features.FamiliarLeftClick
 import com.jagex.game.runetek5.client.features.FamiliarLeftClick.Scope
+import com.jagex.game.runetek5.client.features.MouseTooltips
+import com.jagex.game.runetek5.client.menu.MiniMenuEntry
+import kotlin.test.assertNull
 import com.jagex.game.runetek5.core.constants.MiniMenuAction
 import com.jagex.game.runetek5.plugin.api.ClientApi
 import com.jagex.game.runetek5.plugin.api.MenuEntry
@@ -111,6 +114,25 @@ class FamiliarLeftClickTest {
 		val client = client(variant, other)
 		assertTrue(FamiliarLeftClick.blocked(client, entry(16), Scope.MINE))
 		assertFalse(FamiliarLeftClick.blocked(client, entry(16), Scope.OTHERS))
+	}
+
+	@Test
+	fun allEightPackYaksWalkAndTooltipReflectsTheActualDefault() {
+		val herd = (1..8).map { npc(it, yak) }.toTypedArray()
+		val client = client(*herd)
+		val interactions = herd.map { MiniMenuEntry("Interact", "Pack yak", 0, MiniMenuAction.OPNPC1, -1, it.index().toLong(), 0, 0, true, true, 0, false) }
+		val walk = MiniMenuEntry("Walk here", "", 0, MiniMenuAction.WALK, -1, 0, 0, 0, true, true, 0, false)
+		val menu = interactions + walk
+		MouseTooltips.recordDefault(interactions.first(), 1)
+		assertEquals("Interact Pack yak", MouseTooltips.currentTooltip())
+		assertTrue(interactions.all { FamiliarLeftClick.blocked(client, it, Scope.ALL) })
+		val actual = FamiliarLeftClick.firstAllowed(menu.asSequence()) { FamiliarLeftClick.blocked(client, it, Scope.ALL) }
+		assertSame(walk, actual)
+		MouseTooltips.recordDefault(actual, 1)
+		assertNull(MouseTooltips.currentTooltip())
+		assertEquals(9, menu.size)
+		assertTrue(interactions.all { it.clickType() == MiniMenuAction.OPNPC1 && it.option() == "Interact" })
+		MouseTooltips.recordDefault(null, -1)
 	}
 
 	@Test

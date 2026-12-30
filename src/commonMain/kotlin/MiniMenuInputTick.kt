@@ -16,6 +16,8 @@ import com.jagex.game.runetek5.client.event.mouse.MouseLog
 import com.jagex.game.runetek5.client.features.ClientFeatures
 import com.jagex.game.runetek5.client.features.ClientWindows
 import com.jagex.game.runetek5.client.features.FamiliarLeftClick
+import com.jagex.game.runetek5.client.features.MouseTooltips
+import com.jagex.game.runetek5.client.ClientState
 import com.jagex.game.runetek5.graphics.font.FontMetrics
 import com.jagex.game.runetek5.graphics.ifcomponent.InterfaceComponentRenderer
 import com.jagex.game.runetek5.client.input.keyboard.KeyRecorder
@@ -92,6 +94,7 @@ object MiniMenuInputTick {
 					.takeWhile { it !== sentinel }.filterIsInstance<MiniMenuEntry>()
 				MiniMenu.aClass2_Sub6_Sub3_1 = FamiliarLeftClick.firstAllowed(entries, FamiliarLeftClick::blocksDefault)
 				PluginRuntime.recordDefaultEntry(MiniMenu.aClass2_Sub6_Sub3_1)
+				MouseTooltips.recordDefault(MiniMenu.aClass2_Sub6_Sub3_1, ClientState.clientCycle)
 			}
 		} else {
 			MiniMenu.aClass2_Sub6_Sub3_1 = null
