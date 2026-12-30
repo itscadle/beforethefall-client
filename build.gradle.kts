@@ -357,6 +357,16 @@ val generateBrowserPluginIcons = tasks.register("generateBrowserPluginIcons") {
             }
             appendLine("\telse -> null")
             appendLine("}")
+            val toolbar = icons.file("icon.rgba").asFile.readBytes()
+            require(toolbar.size >= 8) { "Invalid plugin manager toolbar icon" }
+            val header = ByteBuffer.wrap(toolbar)
+            val width = header.int
+            val height = header.int
+            require(width in 1..64 && height in 1..64 && toolbar.size == 8 + width * height * 4) {
+                "Invalid plugin manager toolbar icon dimensions"
+            }
+            appendLine()
+            appendLine("internal fun embeddedPluginManagerIconResource(): ByteArray = kotlin.io.encoding.Base64.Default.decode(\"${Base64.getEncoder().encodeToString(toolbar)}\")")
         })
     }
 }

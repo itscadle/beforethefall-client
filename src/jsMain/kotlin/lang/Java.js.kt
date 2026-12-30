@@ -142,7 +142,13 @@ actual fun Throwable.printStackTraceTo(writer: io.PrintWriter?) {
  */
 internal val pageResources: MutableMap<String, ByteArray> = mutableMapOf()
 
-actual fun readResource(path: String): ByteArray? = pageResources[path]
+actual fun readResource(path: String): ByteArray? {
+    return pageResources[path] ?: if (path == "/plugins/icon.rgba") {
+        pageResources.getOrPut(path) { com.jagex.game.runetek5.plugin.embeddedPluginManagerIconResource() }
+    } else {
+        null
+    }
+}
 
 /* The paths fetched or being fetched: each asked for once. */
 private val requestedResources: MutableSet<String> = mutableSetOf()
