@@ -42,4 +42,25 @@ class PluginIconTest {
 		assertNull(PluginIcon.decode("just text".toByteArray()))
 		assertNull(PluginIcon.decode(ByteArray(100) { 0x89.toByte() }))
 	}
+
+	@Test
+	fun embeddedPixelsPreserveArgbAndTransparency() {
+		val icon = assertNotNull(decodeEmbeddedPluginIcon(2, 1, "/xI0VgAAAAA="))
+		assertEquals(2, icon.width)
+		assertEquals(1, icon.height)
+		assertEquals(0xFF123456.toInt(), icon.pixels[0])
+		assertEquals(0, icon.pixels[1])
+	}
+
+	@Test
+	fun malformedEmbeddedDimensionsDoNotCreateIcons() {
+		assertNull(decodeEmbeddedPluginIcon(65, 1, ""))
+		assertNull(decodeEmbeddedPluginIcon(1, 1, "AAAA"))
+	}
+
+	@Test
+	fun nativeBuiltinIconUsesOriginalResource() {
+		assertNotNull(builtinPluginIcon("agility"))
+		assertNull(builtinPluginIcon("nonexistent"))
+	}
 }

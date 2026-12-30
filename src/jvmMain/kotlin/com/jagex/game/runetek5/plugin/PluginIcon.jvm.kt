@@ -21,3 +21,5 @@ actual fun decodePngPixels(data: ByteArray): PluginIcon? {
 		return null
 	}
 }
+
+internal actual fun builtinPluginIcon(id: String): PluginIcon? = PluginIcon.decode(lang.readResource("/plugins/" + id + ".png"))

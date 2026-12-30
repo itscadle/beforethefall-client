@@ -1,3 +1,7 @@
+import java.nio.ByteBuffer
+import java.util.Base64
+import javax.imageio.ImageIO
+
 plugins {
     kotlin("multiplatform") version "2.2.20"
     // Lint gates, part of check (so of build and CI): ktlint for formatting, detekt for code smells. The
@@ -321,4 +325,42 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom(file("config/detekt.yml"))
     source.setFrom("src/commonMain/kotlin", "src/jvmMain/kotlin", "src/jsMain/kotlin", "src/jvmTest/kotlin", "api/src/commonMain/kotlin")
+}
+
+/*
+ * Built-in icons already ship as JVM PNG resources. Decode them once at build time
+ * for the browser, where there is no synchronous PNG decoder. Embed the original
+ * ARGB pixels in the normal Kotlin/JS bundle; no network request or extra asset host.
+ */
+val generateBrowserPluginIcons = tasks.register("generateBrowserPluginIcons") {
+    val icons = layout.projectDirectory.dir("src/jvmMain/resources/plugins")
+    val generated = layout.buildDirectory.dir("generated/browserPluginIcons")
+    inputs.dir(icons)
+    outputs.dir(generated)
+    doLast {
+        val source = generated.get().file("BuiltinPluginIconPixels.kt").asFile
+        source.parentFile.mkdirs()
+        source.writeText(buildString {
+            appendLine("package com.jagex.game.runetek5.plugin")
+            appendLine()
+            appendLine("internal fun embeddedBuiltinPluginIcon(id: String): PluginIcon? = when (id) {")
+            icons.asFile.listFiles().orEmpty().filter { it.extension == "png" }.sortedBy { it.name }.forEach { file ->
+                val id = file.nameWithoutExtension
+                require(id.matches(Regex("[A-Za-z0-9_-]+"))) { "Invalid plugin icon name: $id" }
+                val image = ImageIO.read(file) ?: error("Invalid plugin icon: ${file.name}")
+                require(image.width in 1..64 && image.height in 1..64) { "Invalid plugin icon size: ${file.name}" }
+                val pixels = image.getRGB(0, 0, image.width, image.height, null, 0, image.width)
+                val bytes = ByteBuffer.allocate(pixels.size * Int.SIZE_BYTES)
+                pixels.forEach { bytes.putInt(it) }
+                val encoded = Base64.getEncoder().encodeToString(bytes.array())
+                appendLine("\t\"$id\" -> decodeEmbeddedPluginIcon(${image.width}, ${image.height}, \"$encoded\")")
+            }
+            appendLine("\telse -> null")
+            appendLine("}")
+        })
+    }
+}
+
+kotlin.sourceSets.named("jsMain") {
+    kotlin.srcDir(generateBrowserPluginIcons)
 }
