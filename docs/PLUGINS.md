@@ -434,6 +434,10 @@ for Control. Enter sends the line and locks the chat again, as do Escape (which 
 typed) and Backspace on an empty line. In 634, Enter on an empty line opens Quick Chat; with the plugin
 on, that Enter unlocks or locks the chat instead.
 
+**Esc to close interfaces** is off by default. Press Escape to close the bank or another ordinary game
+modal using the original close-interface action. It leaves dialogue, text prompts and a typed chat
+line alone.
+
 **Custom Cursor** is RuneLite's, off until switched on. The mouse cursor over the game is one of
 RuneLite's pictures (RS3 gold or silver, a dragon dagger, a poisoned one, a trout, a dragon scimitar),
 the icon of the weapon you wear, or a picture of your own: `cursor.png` in the `.634-client` folder. Not

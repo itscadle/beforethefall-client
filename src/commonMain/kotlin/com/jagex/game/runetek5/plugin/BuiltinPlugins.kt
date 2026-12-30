@@ -21,6 +21,7 @@ import com.jagex.game.runetek5.client.features.DeathIndicator
 import com.jagex.game.runetek5.client.features.DiscordPresence
 import com.jagex.game.runetek5.client.features.Emojis
 import com.jagex.game.runetek5.client.features.EntityHider
+import com.jagex.game.runetek5.client.features.EscapeClose
 import com.jagex.game.runetek5.client.features.Examine
 import com.jagex.game.runetek5.client.features.FairyRings
 import com.jagex.game.runetek5.client.features.Fishing
@@ -120,6 +121,7 @@ object BuiltinPlugins {
 			builtIn(Emojis.DESCRIPTOR, Emojis),
 			builtIn(MouseTooltips.DESCRIPTOR, MouseTooltips),
 			builtIn(KeyRemapping.DESCRIPTOR, KeyRemapping),
+			builtIn(EscapeClose.DESCRIPTOR, EscapeClose),
 			builtIn(CustomCursor.DESCRIPTOR, CustomCursor),
 			builtIn(ItemStats.DESCRIPTOR, ItemStats),
 			builtIn(Woodcutting.DESCRIPTOR, Woodcutting),
