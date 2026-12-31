@@ -59,7 +59,8 @@ object ReportButton : Plugin {
 
 	@JvmField val MONTHS: Array<String> = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
 
-	@JvmField var enabled: Boolean = true
+	private const val DEFAULT_ENABLED: Boolean = false
+	@JvmField var enabled: Boolean = DEFAULT_ENABLED
 	@JvmField var time: Int = LOGIN_TIME
 	@JvmField var twentyFourHour: Boolean = false
 
@@ -115,7 +116,7 @@ object ReportButton : Plugin {
 	override fun start(context: PluginContext) {
 		this.context = context
 		val s: SettingsSchema = context.settings()
-		s.toggle("enabled", "Report button", true)
+		s.toggle("enabled", "Report button", DEFAULT_ENABLED)
 		// RuneLite's ReportButtonConfig
 		s.choice("time", "Display options", STYLES[LOGIN_TIME], STYLES)
 		s.choice("switchTimeFormat", "Time format", FORMATS[0], FORMATS)
@@ -139,7 +140,7 @@ object ReportButton : Plugin {
 
 	@JvmStatic
 	fun readSettings(config: PluginConfig) {
-		enabled = config.getBoolean("enabled", true)
+		enabled = config.getBoolean("enabled", DEFAULT_ENABLED)
 		val style: Int = STYLES.indexOf(config.get("time", STYLES[LOGIN_TIME]))
 		time = if (style < 0) LOGIN_TIME else style
 		twentyFourHour = config.get("switchTimeFormat", FORMATS[0]) == FORMATS[1]
