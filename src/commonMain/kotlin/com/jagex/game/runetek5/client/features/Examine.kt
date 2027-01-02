@@ -18,16 +18,16 @@ import kotlin.jvm.JvmStatic
 
 /**
  * Not part of the original client: RuneLite's Examine. Examining an item adds a line after its examine text
- * with its price: "Price of 1,000 x Feather: GE average 3,000 (3 ea) HA value 1,200 (1 ea)", the exchange's
- * guide price (ClientApi.itemPrice) and High Level Alchemy's (ClientApi.itemHaPrice), times the stack examined.
- * Void sends an item's examine text as an item examine line (chat type 27); the price line comes on the next
- * client tick, after it is stored. Coins and an item with neither price get no line. A built-in plugin
+ * with its exchange guide price, times the stack examined: "Price of 1,000 x Feather: GE average
+ * 3,000 (3 ea)". Coins and items without a GE guide price get no supplementary line.
+ * A server's own GE guide price line is authoritative; wait briefly for it before showing the optional
+ * client-side price line. A built-in plugin
  * (BuiltinPlugins, docs/PLUGINS.md).
  */
 object Examine : Plugin {
 
 	@JvmField
-	val DESCRIPTOR: PluginDescriptor = PluginDescriptor("examine", "Examine", "1", PluginApi.VERSION, "Adds an item's exchange price and alchemy value after its examine text.", "Pixel")
+	val DESCRIPTOR: PluginDescriptor = PluginDescriptor("examine", "Examine", "1", PluginApi.VERSION, "Adds an exchangeable item's GE guide price after its examine text when the server does not provide one.", "Pixel")
 
 	/** The plugin manager's switch. */
 	@JvmField var enabled: Boolean = true
@@ -43,13 +43,17 @@ object Examine : Plugin {
 	/** How long a click waits for its examine text. */
 	const val WAIT_MILLIS: Long = 5_000L
 
+	private const val NATIVE_PRICE_GRACE_MILLIS: Long = 300L
+	private const val NATIVE_PRICE_PREFIX: String = "GE guide price:"
+
 	/** The item examined, its quantity and when; -1 for none. */
 	@JvmField var pendingItem: Int = -1
 	@JvmField var pendingQuantity: Int = 1
 	@JvmField var pendingAt: Long = 0L
 
-	/** The price line to add at the next client tick, null for none. */
+	/** An optional price line awaiting the server's authoritative reply, null for none. */
 	@JvmField var queued: String? = null
+	private var queuedAt: Long = 0L
 
 	@JvmField var clock: () -> Long = { lang.currentTimeMillis() }
 
@@ -115,7 +119,16 @@ object Examine : Plugin {
 	/** RuneLite's onChatMessage: the examine text of the item clicked queues its price line. */
 	@JvmStatic
 	fun chat(client: ClientApi, event: ChatMessage) {
-		if (event.type != ITEM_EXAMINE || pendingItem < 0) {
+		if (event.type != ITEM_EXAMINE) {
+			return
+		}
+		if (ClientFeatures.plainText(event.message ?: "").startsWith(NATIVE_PRICE_PREFIX)) {
+			// A native server supplies the precise guide price even if this player has no HTTP feed.
+			queued = null
+			pendingItem = -1
+			return
+		}
+		if (pendingItem < 0) {
 			return
 		}
 		val itemId: Int = pendingItem
@@ -123,19 +136,23 @@ object Examine : Plugin {
 		if (clock() - pendingAt > WAIT_MILLIS) {
 			return
 		}
-		queued = priceLine(client.itemName(itemId) ?: return, pendingQuantity, client.itemPrice(itemId), client.itemHaPrice(itemId), itemId)
+		queued = priceLine(client.itemName(itemId) ?: return, pendingQuantity, client.itemPrice(itemId), itemId)
+		queuedAt = clock()
 	}
 
-	private fun flush(client: ClientApi) {
+	internal fun flush(client: ClientApi) {
 		val line: String = queued ?: return
+		if (clock() - queuedAt < NATIVE_PRICE_GRACE_MILLIS) {
+			return
+		}
 		queued = null
 		client.addChatLine(ITEM_EXAMINE, null, line, null)
 	}
 
-	/** RuneLite's getItemPrice message: null for coins or an item with neither price. */
+	/** An exchangeable item's guide price; no fabricated prices for other items. */
 	@JvmStatic
-	fun priceLine(name: String, quantity: Int, gePrice: Int, haPrice: Int, itemId: Int): String? {
-		if (itemId == COINS || (gePrice <= 0 && haPrice <= 0)) {
+	fun priceLine(name: String, quantity: Int, gePrice: Int, itemId: Int): String? {
+		if (itemId == COINS || gePrice <= 0) {
 			return null
 		}
 		val b: StringBuilder = StringBuilder("Price of ")
@@ -143,17 +160,9 @@ object Examine : Plugin {
 			b.append(HIGHLIGHT).append(formatNumber(quantity.toLong())).append("</col> x ")
 		}
 		b.append(HIGHLIGHT).append(name).append("</col>:")
-		if (gePrice > 0) {
-			b.append(" GE average ").append(HIGHLIGHT).append(formatNumber(gePrice.toLong() * quantity)).append("</col>")
-			if (quantity > 1) {
-				b.append(" (").append(HIGHLIGHT).append(formatNumber(gePrice.toLong())).append("</col> ea)")
-			}
-		}
-		if (haPrice > 0) {
-			b.append(" HA value ").append(HIGHLIGHT).append(formatNumber(haPrice.toLong() * quantity)).append("</col>")
-			if (quantity > 1) {
-				b.append(" (").append(HIGHLIGHT).append(formatNumber(haPrice.toLong())).append("</col> ea)")
-			}
+		b.append(" GE average ").append(HIGHLIGHT).append(formatNumber(gePrice.toLong() * quantity)).append("</col>")
+		if (quantity > 1) {
+			b.append(" (").append(HIGHLIGHT).append(formatNumber(gePrice.toLong())).append("</col> ea)")
 		}
 		return b.toString()
 	}

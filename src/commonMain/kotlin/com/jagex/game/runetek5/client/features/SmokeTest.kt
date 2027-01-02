@@ -6441,6 +6441,7 @@ object SmokeTest {
 	private fun examineDone(): Boolean {
 		val api = ClientApiImpl
 		if (examineFrame == -1) {
+			ItemPrices.setForTest(mapOf(RUNE_SCIMITAR to 15_000))
 			Examine.pendingItem = RUNE_SCIMITAR
 			Examine.pendingQuantity = 1
 			Examine.pendingAt = lang.currentTimeMillis()

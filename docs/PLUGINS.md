@@ -657,9 +657,10 @@ shaded as a grid, the slot under the mouse is highlighted, and the item is shown
 would land, with the item it would swap with shown where it came from. **Drag delay** waits that long
 after the press before showing anything.
 
-**Examine** is RuneLite's. Examining an item adds a line after its examine text with its price, the
-exchange's guide price and High Level Alchemy's, times the stack examined: "Price of 1,000 x Feather: GE
-average 3,000 (3 ea) HA value 1,000 (1 ea)". Coins and an item with neither price get no line.
+**Examine** is RuneLite's. Examining a GE-exchangeable item adds the exchange's guide price, times
+the stack examined: "Price of 1,000 x Feather: GE average 3,000 (3 ea)". Coins and items without a
+GE guide price get no extra line. If the server supplies its own "GE guide price:" message, the client
+does not add a duplicate.
 
 **Entity Hider** is RuneLite's. It hides other players (all of them, or your friends, your clan chat's
 members or the players you ignore, each by its own setting), yourself, NPCs, other players' pets and

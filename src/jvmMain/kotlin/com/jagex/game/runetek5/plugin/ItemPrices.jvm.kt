@@ -3,6 +3,8 @@ package com.jagex.game.runetek5.plugin
 import java.net.HttpURLConnection
 import java.net.URI
 
+internal actual fun defaultPriceSource(): String? = ItemPrices.gameHostUrl(lang.getProperty("client.address"))
+
 /* Not part of the original client: the JVM's fetch for ItemPrices, on a daemon thread with short timeouts. */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // any failure is "no prices this time"; the next try comes later
 actual fun fetchText(url: String, done: (String?) -> Unit) {

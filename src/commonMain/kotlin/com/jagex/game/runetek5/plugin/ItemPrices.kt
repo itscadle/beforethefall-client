@@ -6,13 +6,15 @@ import kotlin.jvm.JvmStatic
 /** Not part of the original client: fetches [url] on a thread of its own and hands [done] the body, or null when the request failed. */
 expect fun fetchText(url: String, done: (String?) -> Unit)
 
+internal expect fun defaultPriceSource(): String?
+
 /**
  * Not part of the original client: the Grand Exchange guide prices behind ClientApi.itemPrice, from the
  * game's website (`/items/prices.json`, a JSON object of item id to price). They are fetched in the
- * background when the plugins start and every hour after, and kept in the client's folder
- * (`prices.json`) so that a run without the website still has the last ones. `client.prices` (the
- * launcher's `--prices`) names another address, or `none` for no prices; a test run fetches only
- * when it names one. Everything but the fetch runs on the game thread.
+ * background when the plugins start and every hour after. Each feed's cached file includes its exact
+ * source so prices from one server cannot be shown on another. The browser uses its hosting site's
+ * endpoint and the desktop client uses its selected game host (unless explicitly overridden by
+ * `client.prices` / `--prices`); `none` disables prices. Tests only fetch when explicitly configured.
  */
 object ItemPrices {
 
@@ -23,7 +25,7 @@ object ItemPrices {
 	/** After a failed fetch, the next try comes sooner than an hour. */
 	private const val RETRY_MILLIS: Long = 5L * 60L * 1000L
 
-	private const val CACHE_FILE: String = "prices.json"
+	private const val PRICE_PATH: String = "/items/prices.json"
 
 	private var prices: HashMap<Int, Int> = HashMap()
 
@@ -63,7 +65,23 @@ object ItemPrices {
 		if (lang.getProperty("client.test") != null) {
 			return null
 		}
-		return DEFAULT_URL
+		return defaultPriceSource()
+	}
+
+	/** A development or private game server must never silently use another server's prices. */
+	@JvmStatic
+	internal fun gameHostUrl(address: String?): String? {
+		val host: String = address?.trim()?.removeSurrounding("[", "]") ?: return null
+		if (host.isEmpty() || host.any { it.isWhitespace() || it in "/?#@[]\\\\" }) return null
+		if (host.equals("play.2011.rs", true) || host.equals("2011.rs", true)) return DEFAULT_URL
+		val authority: String = if (host.contains(':')) "[$host]" else host
+		return "http://$authority:8080$PRICE_PATH"
+	}
+
+	/** A hosted browser naturally reads its own website rather than a different game. */
+	internal fun browserUrl(origin: String): String? {
+		if (!origin.startsWith("https://") && !origin.startsWith("http://")) return null
+		return origin.trimEnd('/') + PRICE_PATH
 	}
 
 	/** Each client cycle: the cached prices once, a body that arrived, and the next fetch when it is due. */
@@ -72,7 +90,7 @@ object ItemPrices {
 		val url: String = url() ?: return
 		if (!loadedCache) {
 			loadedCache = true
-			loadCache()
+			loadCache(url)
 		}
 		var body: String? = null
 		var wasFailure: Boolean = false
@@ -90,7 +108,7 @@ object ItemPrices {
 			val parsed: HashMap<Int, Int>? = parse(text)
 			if (parsed != null && parsed.isNotEmpty()) {
 				prices = parsed
-				saveCache(text)
+				saveCache(url, text)
 			}
 		}
 		if (wasFailure) {
@@ -115,18 +133,29 @@ object ItemPrices {
 		}
 	}
 
-	private fun loadCache() {
+	private fun loadCache(url: String) {
 		val root: io.File = PluginPaths.root() ?: return
-		val lines: Array<String> = PluginPaths.readLines(io.File(root.getPath() + "/" + CACHE_FILE)) ?: return
-		val parsed: HashMap<Int, Int> = parse(lines.joinToString("\n")) ?: return
+		val lines: Array<String> = PluginPaths.readLines(cacheFile(root, url)) ?: return
+		val parsed: HashMap<Int, Int> = readCachedPrices(url, lines.joinToString("\n")) ?: return
 		if (prices.isEmpty()) {
 			prices = parsed
 		}
 	}
 
-	private fun saveCache(text: String) {
+	private fun saveCache(url: String, text: String) {
 		val root: io.File = PluginPaths.root() ?: return
-		PluginPaths.writeText(io.File(root.getPath() + "/" + CACHE_FILE), text)
+		PluginPaths.writeText(cacheFile(root, url), cacheDocument(url, text))
+	}
+
+	/** The exact source is verified inside the file as well as encoded in its name. */
+	private fun cacheFile(root: io.File, url: String): io.File = io.File(root.getPath() + "/prices-" + url.hashCode().toUInt().toString(16) + ".json")
+
+	internal fun cacheDocument(url: String, text: String): String = url + "\n" + text
+
+	internal fun readCachedPrices(url: String, text: String): HashMap<Int, Int>? {
+		val separator: Int = text.indexOf('\n')
+		if (separator < 0 || text.substring(0, separator) != url) return null
+		return parse(text.substring(separator + 1))
 	}
 
 	/**

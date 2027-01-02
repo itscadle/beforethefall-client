@@ -2,6 +2,8 @@ package com.jagex.game.runetek5.plugin
 
 import kotlinx.browser.window
 
+internal actual fun defaultPriceSource(): String? = ItemPrices.browserUrl(window.location.origin)
+
 /* Not part of the original client: the browser's fetch for ItemPrices; the website allows any origin to read the prices. */
 @Suppress("TooGenericExceptionCaught", "SwallowedException") // a browser that refuses the request means "no prices this time"
 actual fun fetchText(url: String, done: (String?) -> Unit) {
